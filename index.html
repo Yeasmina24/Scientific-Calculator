@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Scientific Calculator</title>
+  <style>
+    /* ===== Base Style ===== */
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #1a0033, #0f0020);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    /* ===== Calculator Box ===== */
+    .calculator {
+      background: rgba(40, 0, 60, 0.9);
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 0 30px rgba(130, 0, 255, 0.5);
+      width: 360px;
+      animation: glow 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes glow {
+      from { box-shadow: 0 0 15px #7b2ff7, 0 0 30px #00c6ff; }
+      to { box-shadow: 0 0 25px #00c6ff, 0 0 50px #7b2ff7; }
+    }
+
+    /* ===== Display Section ===== */
+    .display {
+      background: #000;
+      color: #00ffe5;
+      font-size: 1.4em;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: right;
+      margin-bottom: 18px;
+      min-height: 50px;
+      word-wrap: break-word;
+      box-shadow: inset 0 0 10px #00ffe5;
+    }
+
+    /* ===== Keys Grid ===== */
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-gap: 10px;
+    }
+
+    /* ===== Button Styles ===== */
+    button {
+      padding: 14px;
+      font-size: 1em;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #3a0ca3, #7209b7);
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.25s;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    button:hover {
+      background: linear-gradient(145deg, #7209b7, #3a0ca3);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+    }
+
+    .equals {
+      background: linear-gradient(145deg, #00c6ff, #0072ff);
+    }
+    .equals:hover {
+      background: linear-gradient(145deg, #0072ff, #00c6ff);
+    }
+
+    .clear {
+      background: linear-gradient(145deg, #ff006e, #d90429);
+    }
+    .clear:hover {
+      background: linear-gradient(145deg, #d90429, #ff006e);
+    }
+  </style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display" id="display">0</div>
+    <div class="display" id="result"></div>
+    <div class="keys">
+      <button class="clear" data-action="clear">C</button>
+      <button data-action="back">⌫</button>
+      <button data-value="(">(</button>
+      <button data-value=")">)</button>
+      <button data-action="toggle-angle">DEG</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button data-value="/">÷</button>
+      <button data-value="sqrt(">√</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button data-value="*">×</button>
+      <button data-value="^">xʸ</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button data-value="-">−</button>
+      <button data-value="log(">log</button>
+
+      <button data-value="0">0</button>
+      <button data-value=".">.</button>
+      <button data-action="ans">Ans</button>
+      <button data-value="+">+</button>
+      <button data-action="=" class="equals">=</button>
+
+      <button data-value="sin(">sin</button>
+      <button data-value="cos(">cos</button>
+      <button data-value="tan(">tan</button>
+      <button data-value="ln(">ln</button>
+    </div>
+  </div>
+
+  <script>
+    const display = document.getElementById('display');
+    const result = document.getElementById('result');
+    const keys = document.querySelector('.keys');
+    const clearBtn = document.querySelector('[data-action="clear"]');
+    const backBtn = document.querySelector('[data-action="back"]');
+    const angleBtn = document.querySelector('[data-action="toggle-angle"]');
+
+    let expr = "";
+    let lastAns = "0";
+    let angleMode = "DEG"; // DEG or RAD
+
+    function refreshDisplay() {
+      display.textContent = expr || "0";
+    }
+
+    function insert(value) {
+      expr += value;
+      refreshDisplay();
+    }
+
+    function prepareAndEval(expression) {
+      try {
+        let exp = expression
+          .replace(/\^/g, "**")
+          .replace(/sqrt\(/g, "Math.sqrt(")
+          .replace(/ln\(/g, "Math.log(")
+          .replace(/log\(/g, "Math.log10(")
+          .replace(/sin\(/g, "Math.sin(")
+          .replace(/cos\(/g, "Math.cos(")
+          .replace(/tan\(/g, "Math.tan(")
+          .replace(/Ans/g, lastAns);
+
+        // Fix for "log 2" (auto add parentheses)
+        exp = exp.replace(/log\s*([0-9.]+)/g, "Math.log10($1)");
+        exp = exp.replace(/ln\s*([0-9.]+)/g, "Math.log($1)");
+
+        if(angleMode === "DEG"){
+          exp = exp.replace(/Math\.sin\(([^)]+)\)/g, "Math.sin(($1)*Math.PI/180)");
+          exp = exp.replace(/Math\.cos\(([^)]+)\)/g, "Math.cos(($1)*Math.PI/180)");
+          exp = exp.replace(/Math\.tan\(([^)]+)\)/g, "Math.tan(($1)*Math.PI/180)");
+        }
+
+        return Function('"use strict";return (' + exp + ')')();
+      } catch (e) {
+        return null;
+      }
+    }
+
+    keys.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button');
+      if(!btn) return;
+      const val = btn.dataset.value;
+      const action = btn.dataset.action;
+
+      if(action === '='){
+        try {
+          const v = prepareAndEval(expr);
+          if (v !== null && !isNaN(v)) {
+            result.textContent = v;
+            lastAns = String(v);
+            expr = String(v);
+            refreshDisplay();
+          } else {
+            result.textContent = 'Error';
+          }
+        } catch(e) {
+          result.textContent = 'Error';
+        }
+        return;
+      }
+
+      if(action === 'ans'){ insert('Ans'); return; }
+      if(val !== undefined){ insert(val); return; }
+    });
+
+    angleBtn.addEventListener('click', () => {
+      angleMode = (angleMode === "DEG") ? "RAD" : "DEG";
+      angleBtn.textContent = angleMode;
+    });
+
+    clearBtn.addEventListener('click', () => {
+      expr = "";
+      result.textContent = "";
+      refreshDisplay();
+    });
+
+    backBtn.addEventListener('click', () => {
+      expr = expr.slice(0,-1);
+      refreshDisplay();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if(/[0-9+\-*/().]/.test(e.key)){ insert(e.key); }
+      else if(e.key === 'Enter'){
+        e.preventDefault();
+        const v = prepareAndEval(expr);
+        if(v !== null){ result.textContent = v; lastAns = String(v); expr = String(v); refreshDisplay(); }
+      } else if(e.key === 'Backspace'){ expr = expr.slice(0,-1); refreshDisplay(); }
+    });
+  </script>
+</body>
+</html>
